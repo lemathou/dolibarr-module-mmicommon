@@ -1,0 +1,110 @@
+diff --git a/htdocs/core/lib/functions.lib.php b/htdocs/core/lib/functions.lib.php
+index 16aef9bdbdb..fa8bb6996be 100644
+--- a/htdocs/core/lib/functions.lib.php
++++ b/htdocs/core/lib/functions.lib.php
+@@ -434,7 +434,7 @@ function getEntity($element, $shared = 1, $currentobject = null)
+ 		$out = $mc->getEntity($element, $shared, $currentobject);
+ 	} else {
+ 		$out = '';
+-		$addzero = array('user', 'usergroup', 'cronjob', 'c_email_templates', 'email_template', 'default_values', 'overwrite_trans', 'extrafields');
++		$addzero = array('user', 'usergroup', 'cronjob', 'c_email_templates', 'email_template', 'default_values', 'overwrite_trans');
+ 		if (getDolGlobalString('HOLIDAY_ALLOW_ZERO_IN_DIC')) { // this constant break the dictionary admin without Multicompany
+ 			$addzero[] = 'c_holiday_types';
+ 		}
+@@ -1684,21 +1684,25 @@ function dol_string_unaccent($str)
+ 		'%C3%88' => 'E', '%C3%89' => 'E', '%C3%8A' => 'E', '%C3%8B' => 'E',
+ 		'%C3%8C' => 'I', '%C3%8D' => 'I', '%C3%8E' => 'I', '%C3%8F' => 'I',
+ 		'%C3%91' => 'N',
+-		'%C3%92' => 'O', '%C3%93' => 'O', '%C3%94' => 'O', '%C3%95' => 'O', '%C3%96' => 'O', '%C5%90' => 'O',
++		'%C3%92' => 'O', '%C3%93' => 'O', '%C3%94' => 'O', '%C3%95' => 'O', '%C3%96' => 'O',
+ 		'%C5%A0' => 'S',
+-		'%C3%99' => 'U', '%C3%9A' => 'U', '%C3%9B' => 'U', '%C3%9C' => 'U', '%C5%B0' => 'U',
++		'%C3%99' => 'U', '%C3%9A' => 'U', '%C3%9B' => 'U', '%C3%9C' => 'U',
+ 		'%C3%9D' => 'Y', '%C5%B8' => 'y',
+ 		'%C3%A0' => 'a', '%C3%A1' => 'a', '%C3%A2' => 'a', '%C3%A3' => 'a', '%C3%A4' => 'a', '%C3%A5' => 'a',
+ 		'%C3%A7' => 'c',
+ 		'%C3%A8' => 'e', '%C3%A9' => 'e', '%C3%AA' => 'e', '%C3%AB' => 'e',
+ 		'%C3%AC' => 'i', '%C3%AD' => 'i', '%C3%AE' => 'i', '%C3%AF' => 'i',
+ 		'%C3%B1' => 'n',
+-		'%C3%B2' => 'o', '%C3%B3' => 'o', '%C3%B4' => 'o', '%C3%B5' => 'o', '%C3%B6' => 'o', '%C5%91' => 'o',
++		'%C3%B2' => 'o', '%C3%B3' => 'o', '%C3%B4' => 'o', '%C3%B5' => 'o', '%C3%B6' => 'o',
+ 		'%C5%A1' => 's',
+-		'%C3%B9' => 'u', '%C3%BA' => 'u', '%C3%BB' => 'u', '%C3%BC' => 'u', '%C5%B1' => 'u',
++		'%C3%B9' => 'u', '%C3%BA' => 'u', '%C3%BB' => 'u', '%C3%BC' => 'u',
+ 		'%C3%BD' => 'y', '%C3%BF' => 'y'
+ 		);
+ 		$string = strtr($string, $replacements);
++		$replacements = [];
++		foreach(['%CC%8','%CC%9','%CC%A','%CC%B','%CD%8','%CD%9','%CD%A'] as $i) foreach([0,1,2,3,4,5,6,7,8,9,'A','B','C','D','E','F'] as $j)
++				$replacements["$i$j"] = '';
++		$string = strtr($string, $replacements);
+ 		return rawurldecode($string);
+ 	} else {
+ 		// See http://www.ascii-code.com/
+@@ -1885,9 +1889,7 @@ function dol_escape_all($stringtoescape)
+  */
+ function dol_escape_xml($stringtoescape)
+ {
+-	$stringtoescape = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', (string) $stringtoescape);	// Characters not allowed in XML 1.0
+-
+-	return htmlspecialchars($stringtoescape, ENT_XML1 | ENT_QUOTES, 'UTF-8');
++	return $stringtoescape;
+ }
+ 
+ /**
+@@ -3169,6 +3171,11 @@ function dol_format_address($object, $withcountry = 0, $sep = "\n", $outputlangs
+ 	if (empty($mode)) {
+ 		$ret .= ($extralangcode ? $object->array_languages['address'][$extralangcode] : (empty($object->address) ? '' : preg_replace('/(\r\n|\r|\n)+/', $sep, $object->address)));
+ 	}
++	// Added by MMI Mathieu Moulin iProspective
++	// MMIPrestaSync : Complément d'adresse
++	if (!empty($object->array_options['options_p_address2'])) {
++		$ret .= (empty($object->address) ? '' : ($ret ? $sep : '').$object->array_options['options_p_address2']);
++	}
+ 	// Zip/Town/State
+ 	if (isset($object->country_code) && in_array($object->country_code, array('AU', 'CA', 'US', 'CN')) || getDolGlobalString('MAIN_FORCE_STATE_INTO_ADDRESS')) {
+ 		// US: title firstname name \n address lines \n town, state, zip \n country
+@@ -4168,7 +4175,7 @@ function dol_print_phone($phone, $countrycode = '', $cid = 0, $socid = 0, $addli
+ 		}
+ 	} elseif (strtoupper($countrycode) == "JO") {//Jordanie
+ 		if (dol_strlen($phone) == 12) {//ex: +962_A_BCD_EF_GH
+-			$newphone = substr($newphone, 0, 4).$separ.substr($newphone, 4, 1).$separ.substr($newphone, 5, 3).$separ.substr($newphone, 8, 2).$separ.substr($newphone, 10, 2);
++			$newphone = substr($newphone, 0, 4).$separ.substr($newphone, 4, 1).$separ.substr($newphone, 5, 3).$separ.substr($newphone, 7, 2).$separ.substr($newphone, 9, 2);
+ 		}
+ 	} elseif (strtoupper($countrycode) == "JM") {//Jamaïque
+ 		if (dol_strlen($newphone) == 12) {//ex: +1867_ABC_DEFG
+@@ -4233,12 +4240,12 @@ function dol_print_phone($phone, $countrycode = '', $cid = 0, $socid = 0, $addli
+ 			$newphone = substr($newphone, 0, 3).$separ.substr($newphone, 3, 4);
+ 		} elseif (dol_strlen($phone) == 9) {// mobile add code and fix 9 chiffres +51_AAA_BBB_CCC
+ 			$newphonewa = '+51'.$newphone;
+-			$newphone = substr($newphone, 0, 3).$separ.substr($newphone, 3, 3).$separ.substr($newphone, 6, 3);
++			$newphone = substr($newphone, 0, 3).$separ.substr($newphone, 3, 3).$separ.substr($newphone, 6, 3).$separ.substr($newphone, 10, 3);
+ 		} elseif (dol_strlen($phone) == 11) {// fix 11 chiffres +511_AAA_BBBB
+-			$newphone = substr($newphone, 0, 4).$separ.substr($newphone, 4, 3).$separ.substr($newphone, 7, 4);
++			$newphone = substr($newphone, 0, 4).$separ.substr($newphone, 4, 3).$separ.substr($newphone, 8, 4);
+ 		} elseif (dol_strlen($phone) == 12) {// mobile +51_AAA_BBB_CCC
+ 			$newphonewa = $newphone;
+-			$newphone = substr($newphone, 0, 3).$separ.substr($newphone, 3, 3).$separ.substr($newphone, 6, 3).$separ.substr($newphone, 9, 3);
++			$newphone = substr($newphone, 0, 3).$separ.substr($newphone, 3, 3).$separ.substr($newphone, 6, 3).$separ.substr($newphone, 10, 3).$separ.substr($newphone, 14, 3);
+ 		}
+ 	}
+ 
+@@ -9171,6 +9178,9 @@ function getCommonSubstitutionArray($outputlangs, $onlykey = 0, $exclude = null,
+ 
+ 				$amounttouse = 0;
+ 				$typeforonlinepayment = 'free';
++				if (is_object($object) && $object->element == 'propal') {
++					$typeforonlinepayment = 'propal';
++				}
+ 				if (is_object($object) && $object->element == 'commande') {
+ 					$typeforonlinepayment = 'order';
+ 				}
+@@ -12961,7 +12971,7 @@ function getElementProperties($elementType)
+ 		$classpath = 'opensurvey/class';
+ 		$module = 'opensurvey';
+ 		$subelement = 'opensurveysondage';
+-	} elseif ($elementType == 'order_supplier') {
++	} elseif ($elementType == 'order_supplier' || $elementType == 'commande_fournisseur') {
+ 		$classpath = 'fourn/class';
+ 		$module = 'fournisseur';
+ 		$classfile = 'fournisseur.commande';

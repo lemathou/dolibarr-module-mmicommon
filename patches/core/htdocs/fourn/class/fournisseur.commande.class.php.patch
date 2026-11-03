@@ -1,0 +1,21 @@
+diff --git a/htdocs/fourn/class/fournisseur.commande.class.php b/htdocs/fourn/class/fournisseur.commande.class.php
+index 8b8d483710a..eab4236d1c2 100644
+--- a/htdocs/fourn/class/fournisseur.commande.class.php
++++ b/htdocs/fourn/class/fournisseur.commande.class.php
+@@ -1017,6 +1017,7 @@ class CommandeFournisseur extends CommonOrder
+ 		global $langs, $user, $hookmanager;
+ 
+ 		$result = '';
++
+ 		$params = [
+ 			'id' => $this->id,
+ 			'objecttype' => $this->element,
+@@ -2465,7 +2466,7 @@ class CommandeFournisseur extends CommonOrder
+ 
+ 			// We remove directory
+ 			$ref = dol_sanitizeFileName($this->ref);
+-			if ($conf->fournisseur->commande->dir_output && !empty($ref)) {
++			if ($conf->fournisseur->commande->dir_output) {
+ 				$dir = $conf->fournisseur->commande->dir_output."/".$ref;
+ 				$file = $dir."/".$ref.".pdf";
+ 				if (file_exists($file)) {
