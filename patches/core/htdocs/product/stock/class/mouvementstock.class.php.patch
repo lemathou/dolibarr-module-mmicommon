@@ -1,0 +1,114 @@
+diff --git a/htdocs/product/stock/class/mouvementstock.class.php b/htdocs/product/stock/class/mouvementstock.class.php
+index 29187ac6631..cba03619407 100644
+--- a/htdocs/product/stock/class/mouvementstock.class.php
++++ b/htdocs/product/stock/class/mouvementstock.class.php
+@@ -197,6 +197,8 @@ class MouvementStock extends CommonObject
+ 
+ 		// Call hook at beginning
+ 		global $action, $hookmanager;
++		if (empty($hookmanager))
++			$hookmanager = new HookManager($this->db);
+ 		$hookmanager->initHooks(array('mouvementstock'));
+ 
+ 		if (is_object($hookmanager)) {
+@@ -302,7 +304,7 @@ class MouvementStock extends CommonObject
+ 			if (empty($batch)) {
+ 				$langs->load("errors");
+ 				$this->errors[] = $langs->transnoentitiesnoconv("ErrorTryToMakeMoveOnProductRequiringBatchData", $product->ref);
+-				dol_syslog("Try to make a movement of a product with status_batch on without any batch data");
++				dol_syslog("Try to make a movement of a product with status_batch on without any batch data", LOG_ERR);
+ 
+ 				$this->db->rollback();
+ 				return -2;
+@@ -505,7 +507,6 @@ class MouvementStock extends CommonObject
+ 
+ 			// Test if there is already a record for couple (warehouse / product), so later we will make an update or create.
+ 			$alreadyarecord = 0;
+-			$fk_product_stock = 0;
+ 			if (!$error) {
+ 				$sql = "SELECT rowid, reel FROM ".$this->db->prefix()."product_stock";
+ 				$sql .= " WHERE fk_entrepot = ".((int) $entrepot_id)." AND fk_product = ".((int) $fk_product); // This is a unique key
+@@ -536,7 +537,7 @@ class MouvementStock extends CommonObject
+ 					if ($price > 0 || (getDolGlobalString('STOCK_UPDATE_AWP_EVEN_WHEN_ENTRY_PRICE_IS_NULL') && $price == 0 && in_array($this->origin_type, array('order_supplier', 'invoice_supplier')))) {
+ 						$oldqtytouse = ($oldqty >= 0 ? $oldqty : 0);
+ 						// We make a test on oldpmp>0 to avoid to use normal rule on old data with no pmp field defined
+-						if ($oldpmp > 0 && ($oldqtytouse + $qty) != 0) {
++						if ($oldpmp > 0) {
+ 							$newpmp = price2num((($oldqtytouse * $oldpmp) + ($qty * $price)) / ($oldqtytouse + $qty), 'MU');
+ 						} else {
+ 							$newpmp = $price; // For this product, PMP was not yet set. We set it to input price.
+@@ -612,9 +613,11 @@ class MouvementStock extends CommonObject
+ 				}
+ 			}
+ 
+-			if (empty($donotcleanemptylines)) {
++			if (empty($donotcleanemptylines) && ! getDolGlobalInt('STOCK_KEEP_EMPTY_IN_DB')) {
+ 				// If stock is now 0, we can remove entry into llx_product_stock, but only if there is no child lines into llx_product_batch (detail of batch, because we can imagine
+ 				// having a lot1/qty=X and lot2/qty=-X, so 0 but we must not loose repartition of different lot.
++				// Added by MMI Mathieu Moulin iProspective
++				// DO NOT DELETE STOCK !!
+ 				$sql = "DELETE FROM ".$this->db->prefix()."product_stock WHERE reel = 0 AND rowid NOT IN (SELECT fk_product_stock FROM ".$this->db->prefix()."product_batch as pb)";
+ 				$resql = $this->db->query($sql);
+ 				// We do not test error, it can fails if there is child in batch details
+@@ -898,7 +901,8 @@ class MouvementStock extends CommonObject
+ 	 */
+ 	private function createBatch($dluo, $qty)
+ 	{
+-		global $user, $langs;
++		// Added by MMI Mathieu Moulin iProspective
++		global $user, $langs, $conf;
+ 
+ 		$langs->load('productbatch');
+ 
+@@ -936,7 +940,12 @@ class MouvementStock extends CommonObject
+ 				//print "Avant ".$pdluo->qty." Apres ".($pdluo->qty + $qty)."<br>";
+ 				$pdluo->qty += $qty;
+ 				if ($pdluo->qty == 0) {
+-					$result = $pdluo->delete($user, 1);
++					// Added by MMI Mathieu Moulin iProspective
++					// DO NOT DELETE !
++					if (!empty($conf->global->STOCK_KEEP_EMPTY_IN_DB))
++						$result = $pdluo->update($user, 1);
++					else
++						$result = $pdluo->delete($user, 1);
+ 				} else {
+ 					$result = $pdluo->update($user, 1);
+ 				}
+@@ -1019,9 +1028,7 @@ class MouvementStock extends CommonObject
+ 					$classname = $origin_type_array[0];
+ 					$modulename = empty($origin_type_array[1]) ? strtolower($classname) : $origin_type_array[1];
+ 
+-					// Dolibarr names its class files in lowercase, so use a lowercase file name whatever
+-					// the case of the class name (class names themselves are case insensitive in PHP).
+-					$result = dol_include_once('/'.$modulename.'/class/'.strtolower($classname).'.class.php');
++					$result = dol_include_once('/'.$modulename.'/class/'.$classname.'.class.php');
+ 
+ 					if ($result) {
+ 						$classname = ucfirst($classname);
+@@ -1036,7 +1043,25 @@ class MouvementStock extends CommonObject
+ 		}
+ 
+ 		if ($origin->fetch($origin_id) > 0) {
+-			return $origin->getNomUrl(1);
++			$ret = $origin->getNomUrl(1);
++			// MMI
++			global $conf;
++			if (!empty($conf->global->MMI_CORE_MOVEMENT_LIST_ENHANCE)) {
++				if ($origin_type=='shipping') {
++					require_once DOL_DOCUMENT_ROOT.'/commande/class/commande.class.php';
++					if ($origin->origin=='commande' && !empty($origin->origin_id)) {
++						$cmd = new Commande($this->db);
++						$cmd->fetch($origin->origin_id);
++						$ret .= ' '.$cmd->getNomUrl(1);
++					}
++					require_once DOL_DOCUMENT_ROOT.'/societe/class/societe.class.php';
++					$soc = new Societe($this->db);
++					$soc->fetch($origin->socid);
++					$ret .= ' '.$soc->getNomUrl(1);
++				}
++				return $ret;
++			}
++			return $ret;
+ 		}
+ 
+ 		return '';

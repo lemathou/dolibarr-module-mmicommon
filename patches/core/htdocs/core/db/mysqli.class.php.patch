@@ -1,0 +1,60 @@
+diff --git a/htdocs/core/db/mysqli.class.php b/htdocs/core/db/mysqli.class.php
+index bb27b0e7d54..17e11b00672 100644
+--- a/htdocs/core/db/mysqli.class.php
++++ b/htdocs/core/db/mysqli.class.php
+@@ -385,6 +385,39 @@ class DoliDBMysqli extends DoliDB
+ 		return $resultset->fetch_object();
+ 	}
+ 
++	// Added by MMI Mathieu Moulin iProspective
++	// phpcs:disable PEAR.NamingConventions.ValidFunctionName.ScopeNotCamelCaps
++	/**
++	 *	Return datas as an array
++	 *
++	 *	@param	mysqli_result	$resultset	Resultset of request
++	 *	@return	array|null					Array or null if KO or end of cursor
++	 */
++	public function fetch_assoc($resultset)
++	{
++		// phpcs:enable
++		// If resultset not provided, we take the last used by connexion
++		if (!is_object($resultset)) {
++			$resultset = $this->_results;
++		}
++		return $resultset->fetch_assoc();
++	}
++
++	// Added by MMI Mathieu Moulin iProspective
++	// phpcs:disable PEAR.NamingConventions.ValidFunctionName.ScopeNotCamelCaps
++	/**
++	 *	Return datas as an array
++	 *
++	 *	@param	mysqli_result	$resultset	Resultset of request
++	 *	@return	array					Array or null if KO or end of cursor
++	 */
++	public function fetch_assoc_all($resultset)
++	{
++		$l = [];
++		while($row=$this->fetch_assoc($resultset))
++			$l[] = $row;
++		return $l;
++	}
+ 
+ 	// phpcs:disable PEAR.NamingConventions.ValidFunctionName.ScopeNotCamelCaps
+ 	/**
+@@ -961,15 +994,6 @@ class DoliDBMysqli extends DoliDB
+ 		if ($this->query($sql)) {
+ 			return 1;
+ 		}
+-		// A table where columns were added and dropped many times refuses any new one with "Row size too
+-		// large" (error 1118), because the space the dropped columns took in the physical record is only
+-		// given back by a table rebuild. Rebuilding needs privileges the database user of the application
+-		// may not have, so we only tell the administrator which command recovers the table.
+-		if ($this->lasterrno == 'DB_ERROR_1118') {
+-			$hint = "Table ".$table." must be rebuilt by your database administrator with the command: ALTER TABLE ".$table." FORCE";
+-			dol_syslog(get_class($this)."::DDLAddField ".$hint, LOG_WARNING);
+-			$this->lasterror .= ' - '.$hint;
+-		}
+ 		return -1;
+ 	}
+ 
