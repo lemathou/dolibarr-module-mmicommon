@@ -1,0 +1,24 @@
+diff --git a/htdocs/societe/list.php b/htdocs/societe/list.php
+index f0bd4ebe814..55b857a52c6 100644
+--- a/htdocs/societe/list.php
++++ b/htdocs/societe/list.php
+@@ -516,6 +516,8 @@ $sql .= " s.email, s.phone, s.fax, s.url, s.siren as idprof1, s.siret as idprof2
+ $sql .= " s.tms as date_update, s.datec as date_creation, s.import_key,";
+ $sql .= " s.code_compta, s.code_compta_fournisseur, s.parent as fk_parent,s.price_level,";
+ $sql .= " s2.nom as name2,";
++// MMI : get soc private note
++$sql .= ' s.note_private soc_note_private,';
+ $sql .= " typent.code as typent_code,";
+ $sql .= " staff.code as staff_code,";
+ $sql .= " country.code as country_code, country.label as country_label,";
+@@ -1693,8 +1695,9 @@ while ($i < $imaxinloop) {
+ 		$companystatic->fk_prospectlevel = $obj->fk_prospectlevel;
+ 		$companystatic->parent = $obj->fk_parent;
+ 		$companystatic->entity = $obj->entity;
+-	}
+ 
++		$companystatic->note_private = $obj->soc_note_private; // MMI Hack
++	}
+ 	if ($mode == 'kanban') {
+ 		if ($i == 0) {
+ 			print '<tr class="trkanban"><td colspan="'.$savnbfield.'">';
