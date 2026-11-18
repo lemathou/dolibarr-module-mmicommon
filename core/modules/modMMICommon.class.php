@@ -72,7 +72,7 @@ class modMMICommon extends DolibarrModules
 		$this->editor_url = 'https://iprospective.fr';
 
 		// Possible values for version are: 'development', 'experimental', 'dolibarr', 'dolibarr_deprecated' or a version string like 'x.y.z'
-		$this->version = '1.2';
+		$this->version = '1.3';
 		// Url to the file with your last numberversion of this module
 		//$this->url_last_version = 'http://www.example.com/versionmodule.txt';
 
@@ -440,6 +440,11 @@ class modMMICommon extends DolibarrModules
 		// Permissions
 		$this->remove($options);
 
+		// Professional ID labels (SIREN, SIRET, NAF-APE...) for French overseas territories
+		if ($this->installProfIdOverseas() < 0) {
+			return 0;
+		}
+
 		$sql = array();
 
 		// Document templates
@@ -489,7 +494,43 @@ class modMMICommon extends DolibarrModules
 	 */
 	public function remove($options = '')
 	{
+		require_once __DIR__.'/../../lib/mmi_profid.lib.php';
+		mmi_profid_uninstall($this->db, $this->profIdEntity(), mmi_profid_langs(getDolGlobalString('MAIN_LANG_DEFAULT')), DOL_DOCUMENT_ROOT);
+
 		$sql = array();
 		return $this->_remove($sql, $options);
+	}
+
+	/**
+	 *  Install the professional ID labels of French overseas territories as
+	 *  translation overrides, and enable translation overrides if needed.
+	 *
+	 *  @return int		<0 if KO, number of labels installed otherwise
+	 */
+	protected function installProfIdOverseas()
+	{
+		require_once DOL_DOCUMENT_ROOT.'/core/lib/admin.lib.php';
+		require_once __DIR__.'/../../lib/mmi_profid.lib.php';
+
+		$entity = $this->profIdEntity();
+		if (!getDolGlobalString('MAIN_ENABLE_OVERWRITE_TRANSLATION')) {
+			dolibarr_set_const($this->db, 'MAIN_ENABLE_OVERWRITE_TRANSLATION', '1', 'chaine', 0, '', $entity);
+		}
+		$result = mmi_profid_install($this->db, $entity, mmi_profid_langs(getDolGlobalString('MAIN_LANG_DEFAULT')), DOL_DOCUMENT_ROOT);
+		if ($result < 0) {
+			$this->error = $this->db->lasterror();
+		}
+		return $result;
+	}
+
+	/**
+	 *  Entity of the translation overrides.
+	 *
+	 *  @return int
+	 */
+	protected function profIdEntity()
+	{
+		global $conf;
+		return (int) $conf->entity;
 	}
 }
