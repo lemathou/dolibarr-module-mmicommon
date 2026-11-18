@@ -4,6 +4,12 @@
 
 Description of the module...
 
+### Professional IDs of French overseas territories
+
+Dolibarr names the professional IDs of a third party after its country, and only France (FR) has SIREN / SIRET / NAF-APE labels: a third party in French Guiana (GF) gets "Prof Id 1..6". When enabled, the module copies the FR labels to the territories registered in the INSEE SIRENE register — GF, YT, BL, MF, PM, plus GP, MQ, RE preventively — as translation overrides (Setup > Translation, languages fr_FR, en_US and the default language) and enables translation overrides. Disabling the module removes them; overrides edited by hand are kept. To refresh them after a Dolibarr upgrade, disable then enable the module.
+
+Tests: `php test/unit/mmi_profid_test.php` and `php test/integration/mmi_profid_db_test.php <htdocs dir>` (runs in a rolled back transaction).
+
 <!--
 ![Screenshot mmicommon](img/screenshot_mmicommon.png?raw=true "MMICommon"){imgmd}
 -->
