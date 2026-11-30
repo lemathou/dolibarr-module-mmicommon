@@ -54,7 +54,7 @@
 
 ## Prérequis
 
-- Dolibarr >= 11.0 (branche `20.0` : Dolibarr 20.0).
+- Dolibarr >= 20.0 (branche `20.0`).
 
 ## Installation
 
