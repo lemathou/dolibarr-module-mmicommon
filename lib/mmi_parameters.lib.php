@@ -112,3 +112,140 @@ if (!function_exists('mmi_parameters_merge_const')) {
 		return $out;
 	}
 }
+
+/*
+ * Setup page tabs (RM4001).
+ *
+ * A module may declare, next to $arrayofparameters, an optional
+ * $arrayofparametertabs = array('key' => array('label' => 'LangKey', 'enabled' => 1), ...).
+ * A 'separator' entry of $arrayofparameters carries 'tab' => 'key': the parameters that
+ * follow belong to that tab until the next separator that names another tab. A parameter
+ * may also carry 'tab' itself to be placed in another tab without changing what follows.
+ * The format is additive: $arrayofparameters stays flat, so an older mmicommon ignores
+ * the 'tab' keys and shows the flat list, and a module without tabs is shown as before.
+ */
+
+if (!function_exists('mmi_parameters_tab_map')) {
+	/**
+	 * Tab of each parameter.
+	 *
+	 * Parameters before the first separator with a tab go to the first declared tab.
+	 * A separator without tab, or naming an undeclared tab, keeps the current tab:
+	 * a parameter is never lost because of a typo.
+	 *
+	 * @param array $arrayofparameters
+	 * @param array $arrayofparametertabs
+	 * @return array constant name => tab key (empty when no tab is declared)
+	 */
+	function mmi_parameters_tab_map($arrayofparameters, $arrayofparametertabs)
+	{
+		$map = array();
+		if (empty($arrayofparametertabs) || !is_array($arrayofparametertabs) || !is_array($arrayofparameters)) {
+			return $map;
+		}
+		$keys = array_keys($arrayofparametertabs);
+		$current = (string) reset($keys);
+		foreach ($arrayofparameters as $name => $definition) {
+			$tab = (is_array($definition) && isset($definition['tab']) && isset($arrayofparametertabs[$definition['tab']]))
+				? (string) $definition['tab']
+				: '';
+			$isseparator = is_array($definition) && isset($definition['type']) && $definition['type'] === 'separator';
+			if ($isseparator && $tab !== '') {
+				$current = $tab;
+			}
+			$map[$name] = $tab !== '' ? $tab : $current;
+		}
+		return $map;
+	}
+}
+
+if (!function_exists('mmi_parameters_tabs')) {
+	/**
+	 * Tabs to display: enabled, and holding at least one enabled parameter
+	 * (separators alone do not count), in declaration order.
+	 *
+	 * @param array $arrayofparametertabs
+	 * @param array $arrayofparameters
+	 * @return array tab key => array('label' => string)
+	 */
+	function mmi_parameters_tabs($arrayofparametertabs, $arrayofparameters)
+	{
+		$out = array();
+		$map = mmi_parameters_tab_map($arrayofparameters, $arrayofparametertabs);
+		if (empty($map)) {
+			return $out;
+		}
+		$used = array();
+		foreach ($arrayofparameters as $name => $definition) {
+			if (!is_array($definition) || empty($definition['enabled'])) {
+				continue;
+			}
+			if (isset($definition['type']) && $definition['type'] === 'separator') {
+				continue;
+			}
+			$used[$map[$name]] = true;
+		}
+		foreach ($arrayofparametertabs as $key => $definition) {
+			$definition = is_array($definition) ? $definition : array();
+			if (array_key_exists('enabled', $definition) && empty($definition['enabled'])) {
+				continue;
+			}
+			if (empty($used[$key])) {
+				continue;
+			}
+			$out[$key] = array('label' => !empty($definition['label']) ? (string) $definition['label'] : (string) $key);
+		}
+		return $out;
+	}
+}
+
+if (!function_exists('mmi_parameters_current_tab')) {
+	/**
+	 * Tab to show: the requested one when it is displayable, else the first one.
+	 *
+	 * @param array  $tabs      Result of mmi_parameters_tabs()
+	 * @param string $requested Requested tab key (GET/POST 'tab')
+	 * @return string Tab key, '' when the page has no tab
+	 */
+	function mmi_parameters_current_tab($tabs, $requested)
+	{
+		if (empty($tabs) || !is_array($tabs)) {
+			return '';
+		}
+		$requested = (string) $requested;
+		if ($requested !== '' && isset($tabs[$requested])) {
+			return $requested;
+		}
+		$keys = array_keys($tabs);
+		return (string) reset($keys);
+	}
+}
+
+if (!function_exists('mmi_parameters_filter_tab')) {
+	/**
+	 * Parameters of one tab, definitions and order untouched.
+	 * With no tab declared or an empty tab key, every parameter is returned (flat page).
+	 *
+	 * @param array  $arrayofparameters
+	 * @param array  $arrayofparametertabs
+	 * @param string $tab
+	 * @return array
+	 */
+	function mmi_parameters_filter_tab($arrayofparameters, $arrayofparametertabs, $tab)
+	{
+		if (!is_array($arrayofparameters)) {
+			return array();
+		}
+		$map = mmi_parameters_tab_map($arrayofparameters, $arrayofparametertabs);
+		if (empty($map) || (string) $tab === '') {
+			return $arrayofparameters;
+		}
+		$out = array();
+		foreach ($arrayofparameters as $name => $definition) {
+			if ($map[$name] === (string) $tab) {
+				$out[$name] = $definition;
+			}
+		}
+		return $out;
+	}
+}
