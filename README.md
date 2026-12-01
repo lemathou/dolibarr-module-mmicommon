@@ -16,6 +16,28 @@ Tests: `php test/unit/mmi_profid_test.php` and `php test/integration/mmi_profid_
 
 Other external modules are available on [Dolistore.com](https://www.dolistore.com).
 
+### Setup pages of MMI modules: sections and tabs
+
+Every MMI module setup page (`admin/setup.php`) declares its parameters in `$arrayofparameters`, ideally in `core/parameters.inc.php` (also read when the module is enabled), and renders them with `mmicommon/admin/mmisetup_1.inc.php`. An entry of type `separator` starts a section.
+
+A long page can be split into tabs by declaring `$arrayofparametertabs` next to it, and naming the tab on the separators:
+
+```php
+$arrayofparametertabs = array(
+	'general' => array('label' => 'MyModuleTabGeneral'),            // label = lang key
+	'stock'   => array('label' => 'MyModuleTabStock', 'enabled' => 1),
+);
+$arrayofparameters = array(
+	'MYMODULE_GENERAL' => array('type' => 'separator', 'enabled' => 1, 'tab' => 'general'),
+	'MYMODULE_OPTION'  => array('type' => 'yesno', 'enabled' => 1),
+	'MYMODULE_STOCK'   => array('type' => 'separator', 'enabled' => 1, 'tab' => 'stock'),
+	'MYMODULE_ALERT'   => array('type' => 'yesno', 'enabled' => 1),
+	'MYMODULE_OTHER'   => array('type' => 'yesno', 'enabled' => 1, 'tab' => 'general'), // explicit override
+);
+```
+
+Rules: parameters before the first tabbed separator go to the first tab; a separator without tab (or naming an unknown tab) keeps the current tab; a tab without any enabled parameter is hidden. The edit form and the save only cover the current tab (`setup.php?tab=<key>`). The format stays flat on purpose: an older mmicommon ignores the `tab` keys and shows the whole list.
+
 ## Translations
 
 Translations can be completed manually by editing files into directories *langs*.
