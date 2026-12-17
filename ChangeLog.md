@@ -35,3 +35,7 @@ Setup page tabs (RM4001) :
 * one header tab per tab holding at least one enabled parameter ; the edit form and the save only cover the current tab, the other tabs are left untouched
 * additive format : a module without tabs is shown as before, and a parameters file declaring tabs is shown as a flat list by an older mmicommon
 * new helpers in `lib/mmi_parameters.lib.php` : `mmi_parameters_tab_map`, `mmi_parameters_tabs`, `mmi_parameters_current_tab`, `mmi_parameters_filter_tab` ; `MMIAdminPrepareHead()` takes an optional list of tabs
+
+Delayed actions after the page closed its connection (RM3792) :
+* `MMI_Delayed` runs in `__destruct`, after `$db->close()` at the end of a page ; it now replaces the global `$db`, `$user` and `$hookmanager` when they still hold the closed connection (they used to raise "mysqli::query(): Couldn't fetch mysqli", and the `synchro` user was not loaded)
+* new helper `MMI_Delayed_1_1::db_connected($db)`
