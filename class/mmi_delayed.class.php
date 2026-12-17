@@ -81,7 +81,8 @@ abstract class MMI_Delayed_1_1 extends MMI_Singleton_1_0
 		$sql = 'SELECT rowid FROM '.MAIN_DB_PREFIX.'user WHERE login="synchro"';
 		$q = $this->db->query($sql);
 		list($user_id) = $q->fetch_row();
-		if (empty($user) || !is_object($user))
+		// RM3792 : l'utilisateur de la page garde la connexion fermée par $db->close() en fin de page
+		if (empty($user) || !is_object($user) || !static::db_connected($user->db ?? null))
 			$user = new User($this->db);
 		$user->fetch($user_id);
 		$user->getrights();
@@ -92,7 +93,7 @@ abstract class MMI_Delayed_1_1 extends MMI_Singleton_1_0
 	protected function hookmanager_verif()
 	{
 		global $hookmanager;
-		if (empty($hookmanager))
+		if (empty($hookmanager) || (isset($hookmanager->db) && !static::db_connected($hookmanager->db)))
 			$hookmanager = new HookManager($this->db);
 	}
 
@@ -113,9 +114,22 @@ abstract class MMI_Delayed_1_1 extends MMI_Singleton_1_0
 		global $db;
 		if (empty($this->db))
 			$this->db = new DoliDBMysqli('mysql', static::$_db_params['host'], static::$_db_params['user'], static::$_db_params['pass'], static::$_db_params['name']);
-		if (empty($db))
+		// RM3792 : en fin de page, la connexion globale existe encore mais est FERMÉE ($db->close() après
+		// llxFooter) ; tout code qui s'en sert (utilisateur, hooks, triggers) déclenchait
+		// « mysqli::query(): Couldn't fetch mysqli » et ses requêtes échouaient.
+		if (!static::db_connected($db))
 			$db = $this->db;
-		//var_dump($this->db); die();
+	}
+
+	/**
+	 * Connexion Dolibarr encore utilisable (objet présent et non fermé par close()).
+	 *
+	 * @param mixed $db
+	 * @return bool
+	 */
+	public static function db_connected($db)
+	{
+		return is_object($db) && !empty($db->connected);
 	}
 
 	/* Méthodes publiques */
