@@ -24,9 +24,11 @@
 /**
  * Prepare admin pages header
  *
+ * @param array $settingstabs Setup page tabs (result of mmi_parameters_tabs()): one header tab
+ *                            each, with id 'settings_<key>', instead of the single 'settings' tab
  * @return array
  */
-function MMIAdminPrepareHead()
+function MMIAdminPrepareHead($settingstabs = array())
 {
 	global $langs, $conf, $modulename, $moduledir, $modulecontext;
 
@@ -36,10 +38,19 @@ function MMIAdminPrepareHead()
 	$h = 0;
 	$head = array();
 
-	$head[$h][0] = dol_buildpath("/".$moduledir."/admin/setup.php", 1);
-	$head[$h][1] = $langs->trans("Settings");
-	$head[$h][2] = 'settings';
-	$h++;
+	if (!empty($settingstabs) && is_array($settingstabs)) {
+		foreach ($settingstabs as $key => $tab) {
+			$head[$h][0] = dol_buildpath("/".$moduledir."/admin/setup.php", 1).'?tab='.urlencode($key);
+			$head[$h][1] = $langs->trans(!empty($tab['label']) ? $tab['label'] : $key);
+			$head[$h][2] = 'settings_'.$key;
+			$h++;
+		}
+	} else {
+		$head[$h][0] = dol_buildpath("/".$moduledir."/admin/setup.php", 1);
+		$head[$h][1] = $langs->trans("Settings");
+		$head[$h][2] = 'settings';
+		$h++;
+	}
 
 	/*
 	$head[$h][0] = dol_buildpath("/mmiproject/admin/myobject_extrafields.php", 1);

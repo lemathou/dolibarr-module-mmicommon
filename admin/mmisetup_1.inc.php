@@ -47,6 +47,20 @@ if (!empty($arrayofparameters) && is_array($arrayofparameters)) {
 		}
 	}
 }
+// Setup tabs (RM4001): optional $arrayofparametertabs declared next to $arrayofparameters.
+// Only the current tab parameters are kept, for display AND update: the core update
+// (actions_setmoduleoptions) only writes posted keys, so other tabs are never touched.
+dol_include_once('mmicommon/lib/mmi_parameters.lib.php');
+if (!isset($arrayofparametertabs) || !is_array($arrayofparametertabs)) {
+	$arrayofparametertabs = array();
+}
+if (!isset($arrayofparameters) || !is_array($arrayofparameters)) {
+	$arrayofparameters = array();
+}
+$mmisetuptabs = mmi_parameters_tabs($arrayofparametertabs, $arrayofparameters);
+$mmisetuptab = mmi_parameters_current_tab($mmisetuptabs, GETPOST('tab', 'aZ09'));
+$arrayofparameters = mmi_parameters_filter_tab($arrayofparameters, $arrayofparametertabs, $mmisetuptab);
+$mmisetuptabparam = ($mmisetuptab !== '' ? '&tab='.urlencode($mmisetuptab) : '');
 
 /*
  * Actions
@@ -187,8 +201,8 @@ $linkback = '<a href="'.($backtopage ? $backtopage : DOL_URL_ROOT.'/admin/module
 print load_fiche_titre($langs->trans($page_name), $linkback, 'title_setup');
 
 // Configuration header
-$head = MMIAdminPrepareHead();
-print dol_get_fiche_head($head, 'settings', $langs->trans($page_name), -1, $modulecontext);
+$head = MMIAdminPrepareHead($mmisetuptabs);
+print dol_get_fiche_head($head, ($mmisetuptab !== '' ? 'settings_'.$mmisetuptab : 'settings'), $langs->trans($page_name), -1, $modulecontext);
 
 // Setup page goes here
 echo '<span class="opacitymedium">'.$langs->trans($page_title).'</span><br><br>';
@@ -198,6 +212,9 @@ if ($action == 'edit') {
 	print '<form method="POST" action="'.$_SERVER["PHP_SELF"].'">';
 	print '<input type="hidden" name="token" value="'.newToken().'">';
 	print '<input type="hidden" name="action" value="update">';
+	if ($mmisetuptab !== '') {
+		print '<input type="hidden" name="tab" value="'.dol_escape_htmltag($mmisetuptab).'">';
+	}
 
 	print '<table class="noborder centpercent">';
 	print '<tr class="liste_titre"><td class="titlefield">'.$langs->trans("Parameter").'</td><td>'.$langs->trans("Value").'</td></tr>';
@@ -442,7 +459,7 @@ if ($action == 'edit') {
 		print '</table>';
 
 		print '<div class="tabsAction">';
-		print '<a class="butAction" href="'.$_SERVER["PHP_SELF"].'?action=edit">'.$langs->trans("Modify").'</a>';
+		print '<a class="butAction" href="'.$_SERVER["PHP_SELF"].'?action=edit'.$mmisetuptabparam.'">'.$langs->trans("Modify").'</a>';
 		print '</div>';
 	} else {
 		print '<br>'.$langs->trans("NothingToSetup");
