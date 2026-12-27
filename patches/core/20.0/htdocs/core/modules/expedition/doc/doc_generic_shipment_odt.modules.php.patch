@@ -1,5 +1,5 @@
 diff --git a/htdocs/core/modules/expedition/doc/doc_generic_shipment_odt.modules.php b/htdocs/core/modules/expedition/doc/doc_generic_shipment_odt.modules.php
-index b60f8b9c1c8..996205b3623 100644
+index b60f8b9c1c8..bb1ea13ba06 100644
 --- a/htdocs/core/modules/expedition/doc/doc_generic_shipment_odt.modules.php
 +++ b/htdocs/core/modules/expedition/doc/doc_generic_shipment_odt.modules.php
 @@ -377,6 +377,11 @@ class doc_generic_shipment_odt extends ModelePdfExpedition
@@ -7,7 +7,7 @@ index b60f8b9c1c8..996205b3623 100644
  								$odfHandler->setVars($key, 'ErrorFileNotFound', true, 'UTF-8');
  							}
 +						// MMI Hack : Hypertext links
-+						} elseif (is_string($value) && (preg_match('/^http/', $value) || preg_match('/^[a-z0-9\._-]+@[a-z0-9\._-]+/i', $value))) // link
++						} elseif (getDolGlobalString('MMI_DOCUMENTS_ODT_HTML_LINKS', '1') && is_string($value) && (preg_match('/^http/', $value) || preg_match('/^[a-z0-9\._-]+@[a-z0-9\._-]+/i', $value))) // link
 +						{
 +							//var_dump($key); var_dump($value); die();
 +							$odfHandler->setVars($key, '<a href="'.$value.'">'.$value.'</a>', false, 'UTF-8');
@@ -19,7 +19,7 @@ index b60f8b9c1c8..996205b3623 100644
  								$odfHandler->setVars($key, 'ErrorFileNotFound', true, 'UTF-8');
  							}
 +						// MMI Hack : Hypertext links
-+						} elseif (is_string($value) && (preg_match('/^http/', $value) || preg_match('/^[a-z0-9\._-]+@[a-z0-9\._-]+/i', $value))) // link
++						} elseif (getDolGlobalString('MMI_DOCUMENTS_ODT_HTML_LINKS', '1') && is_string($value) && (preg_match('/^http/', $value) || preg_match('/^[a-z0-9\._-]+@[a-z0-9\._-]+/i', $value))) // link
 +						{
 +							//var_dump($key); var_dump($value); die();
 +							$odfHandler->setVars($key, '<a href="'.$value.'">'.$value.'</a>', false, 'UTF-8');
@@ -31,7 +31,7 @@ index b60f8b9c1c8..996205b3623 100644
  								$odfHandler->setVars($key, 'ErrorFileNotFound', true, 'UTF-8');
  							}
 +						// MMI Hack : Hypertext links
-+						} elseif (is_string($value) && (preg_match('/^http/', $value) || preg_match('/^[a-z0-9\._-]+@[a-z0-9\._-]+/i', $value))) // link
++						} elseif (getDolGlobalString('MMI_DOCUMENTS_ODT_HTML_LINKS', '1') && is_string($value) && (preg_match('/^http/', $value) || preg_match('/^[a-z0-9\._-]+@[a-z0-9\._-]+/i', $value))) // link
 +						{
 +							//var_dump($key); var_dump($value); die();
 +							$odfHandler->setVars($key, '<a href="'.$value.'">'.$value.'</a>', false, 'UTF-8');
@@ -43,7 +43,7 @@ index b60f8b9c1c8..996205b3623 100644
  									$odfHandler->setVars($key, 'ErrorFileNotFound', true, 'UTF-8');
  								}
 +							// MMI Hack : Hypertext links
-+							} elseif (is_string($value) && (preg_match('/^http/', $value) || preg_match('/^[a-z0-9\._-]+@[a-z0-9\._-]+/i', $value))) // link
++							} elseif (getDolGlobalString('MMI_DOCUMENTS_ODT_HTML_LINKS', '1') && is_string($value) && (preg_match('/^http/', $value) || preg_match('/^[a-z0-9\._-]+@[a-z0-9\._-]+/i', $value))) // link
 +							{
 +								$odfHandler->setVars($key, '<a href="'.$value.'">'.$value.'</a>', false, 'UTF-8');
  							} else { // Text
@@ -54,7 +54,7 @@ index b60f8b9c1c8..996205b3623 100644
  								$odfHandler->setVars($key, 'ErrorFileNotFound', true, 'UTF-8');
  							}
 +						// MMI Hack : Hypertext links
-+						} elseif (is_string($value) && (preg_match('/^http/', $value) || preg_match('/^[a-z0-9\._-]+@[a-z0-9\._-]+/i', $value))) // link
++						} elseif (getDolGlobalString('MMI_DOCUMENTS_ODT_HTML_LINKS', '1') && is_string($value) && (preg_match('/^http/', $value) || preg_match('/^[a-z0-9\._-]+@[a-z0-9\._-]+/i', $value))) // link
 +						{
 +							$odfHandler->setVars($key, '<a href="'.$value.'">'.$value.'</a>', false, 'UTF-8');
  						} else {
@@ -67,7 +67,7 @@ index b60f8b9c1c8..996205b3623 100644
 -								$listlines->setVars($key, $val, true, 'UTF-8');
 +								// Added by MMI Mathieu Moulin iProspective
 +								// Logo
-+								if (preg_match('/logo$/', $key) || preg_match('/logo2$/', $key)) { // Image
++								if (getDolGlobalString('MMI_DOCUMENTS_ODT_LINE_IMAGES', '1') && (preg_match('/logo$/', $key) || preg_match('/logo2$/', $key))) { // Image
 +									if (empty($val)) {
 +										$listlines->setVars($key, $val, true, 'UTF-8');
 +									}
