@@ -101,3 +101,26 @@ GPLv3 ou ultérieure — voir `COPYING`. Documentation sous GFDL.
 ## Changelog
 
 Voir [CHANGELOG.md](CHANGELOG.md) (évolutions datées).
+
+## Prérequis cœur (fork MMI)
+
+Ce module nécessite des modifications du cœur Dolibarr, déclarées dans `patches/core/` (voir `patches/core/README.md`) :
+
+- `htdocs/admin/sms.php`
+- `htdocs/core/actions_setmoduleoptions.inc.php`
+- `htdocs/core/class/CSMSFile.class.php`
+- `htdocs/core/db/Database.interface.php`
+- `htdocs/core/db/mysqli.class.php`
+- `htdocs/core/lib/ajax.lib.php`
+- `htdocs/core/lib/functions.lib.php`
+- `htdocs/core/tpl/objectline_view.tpl.php`
+- `htdocs/expedition/list.php`
+- `htdocs/fourn/class/fournisseur.commande.class.php`
+- `htdocs/fourn/commande/dispatch.php`
+- `htdocs/product/class/product.class.php`
+- `htdocs/product/stock/class/mouvementstock.class.php`
+- `htdocs/societe/list.php`
+
+Sur une instance qui n'est pas le fork MMI, appliquer ces patchs avant d'activer le module.
+Contrôle : `php htdocs/custom/mmicommon/scripts/mmicommon_core_patches.php --check`.
+Référence : `.mmi-pm/docs/migration/prerequis-coeur-modules.md`.
