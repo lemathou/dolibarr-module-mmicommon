@@ -48,7 +48,8 @@ if (!is_dir($root.'/htdocs/custom')) {
 }
 
 $tool = patchTool($root);
-$patches = discoverPatches($root, isset($options['module']) ? $options['module'] : '');
+$version = isset($options['version']) ? (string) $options['version'] : dolibarrMajorMinor($root);
+$patches = discoverPatches($root, isset($options['module']) ? $options['module'] : '', $version);
 
 if (empty($patches)) {
 	echo "Aucun patch coeur declare par les modules MMI (".$root.").\n";
@@ -90,6 +91,7 @@ Inventaire, controle et application des patchs coeur des modules MMI.
   --apply            applique les patchs A_APPLIQUER (les CONFLIT ne sont pas touches)
   --dry-run          avec --apply : montre ce qui serait fait, n'ecrit rien
   --module=SLUG      restreint a un module (ex. --module=mmiproduct)
+  --version=X.Y      version Dolibarr dont on prend les patchs (defaut : lue dans htdocs/filefunc.inc.php, ex. 20.0)
   --root=DIR         racine Dolibarr (defaut : deduite de l'emplacement du script)
   --json             sortie JSON
   --help             cette aide
@@ -123,7 +125,24 @@ function patchTool($root)
 	return 'patch';
 }
 
-function discoverPatches($root, $moduleFilter)
+function dolibarrMajorMinor($root)
+{
+	$f = $root.'/htdocs/filefunc.inc.php';
+	if (is_file($f)) {
+		$txt = @file_get_contents($f);
+		if (preg_match("/define\('DOL_VERSION',\s*'([0-9]+\.[0-9]+)/", $txt, $m)) {
+			return $m[1];
+		}
+	}
+	return '';
+}
+
+/**
+ * Patchs declares pour une version Dolibarr.
+ * Convention : <module>/patches/core/<X.Y>/htdocs/.../<fichier>.patch.
+ * Ancien format (compat) : <module>/patches/core/htdocs/... = version du fork (20.0).
+ */
+function discoverPatches($root, $moduleFilter, $version = '')
 {
 	$patches = array();
 	$custom = $root.'/htdocs/custom';
@@ -132,21 +151,34 @@ function discoverPatches($root, $moduleFilter)
 		if ($moduleFilter !== '' && $module !== $moduleFilter) {
 			continue;
 		}
-		$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS));
-		foreach ($it as $file) {
-			if (!preg_match('/\.patch$/', $file->getFilename())) {
-				continue;
+		// Dossiers candidats : <version>/ en priorite, puis le format historique si la
+		// version demandee est celle du fork (20.0).
+		$roots = array();
+		if ($version !== '' && is_dir($base.'/'.$version)) {
+			$roots[] = $base.'/'.$version;
+		}
+		if (is_dir($base.'/htdocs')) {
+			$roots[] = $base;
+		}
+		foreach ($roots as $r) {
+			$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($r, FilesystemIterator::SKIP_DOTS));
+			foreach ($it as $file) {
+				if (!preg_match('/\.patch$/', $file->getFilename())) {
+					continue;
+				}
+				$full = $file->getPathname();
+				$target = ltrim(substr($full, strlen($r)), '/');
+				if (!preg_match('#^htdocs/#', $target)) {
+					continue;
+				}
+				$target = preg_replace('/\.patch$/', '', $target);
+				$patches[] = array(
+					'module' => $module,
+					'file' => $full,
+					'target' => $target,
+					'state' => '?',
+				);
 			}
-			$full = $file->getPathname();
-			$target = ltrim(substr($full, strlen($base)), '/');
-			// <chemin>.patch -> <chemin>
-			$target = preg_replace('/\.patch$/', '', $target);
-			$patches[] = array(
-				'module' => $module,
-				'file' => $full,
-				'target' => $target,
-				'state' => '?',
-			);
 		}
 	}
 	usort($patches, function ($a, $b) {
