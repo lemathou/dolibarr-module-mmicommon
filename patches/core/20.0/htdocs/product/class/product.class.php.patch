@@ -1,0 +1,70 @@
+diff --git a/htdocs/product/class/product.class.php b/htdocs/product/class/product.class.php
+index a45f6503aaa..f73032301b9 100644
+--- a/htdocs/product/class/product.class.php
++++ b/htdocs/product/class/product.class.php
+@@ -1269,7 +1269,7 @@ class Product extends CommonObject
+ 			$sql .= ", localtax2_type = ".($this->localtax2_type != '' ? "'".$this->db->escape($this->localtax2_type)."'" : "'0'");
+ 
+ 			$sql .= ", barcode = ".(empty($this->barcode) ? "null" : "'".$this->db->escape($this->barcode)."'");
+-			$sql .= ", fk_barcode_type = ".(empty($this->barcode_type) ? "null" : ((int) $this->barcode_type));
++			$sql .= ", fk_barcode_type = ".(empty($this->barcode_type) ? "null" : $this->db->escape($this->barcode_type));
+ 
+ 			$sql .= ", tosell = ".(int) $this->status;
+ 			$sql .= ", tobuy = ".(int) $this->status_buy;
+@@ -1616,7 +1616,7 @@ class Product extends CommonObject
+ 			if (!$error) {
+ 				// We remove directory
+ 				$ref = dol_sanitizeFileName($this->ref);
+-				if ($conf->product->dir_output) {
++				if ($conf->product->dir_output && $ref !== '') {
+ 					$dir = $conf->product->dir_output."/".$ref;
+ 					if (file_exists($dir)) {
+ 						$res = @dol_delete_dir_recursive($dir);
+@@ -2135,10 +2135,7 @@ class Product extends CommonObject
+ 			}
+ 		}
+ 
+-		$localtax1 = get_localtax($tva_tx, 1, $thirdparty_buyer, $thirdparty_seller, $tva_npr);
+-		$localtax2 = get_localtax($tva_tx, 2, $thirdparty_buyer, $thirdparty_seller, $tva_npr);
+-
+-		return array('pu_ht' => $pu_ht, 'pu_ttc' => $pu_ttc, 'price_min' => $price_min, 'price_base_type' => $price_base_type, 'tva_tx' => $tva_tx, 'tva_npr' => $tva_npr, 'localtax1' => $localtax1, 'localtax2' => $localtax2);
++		return array('pu_ht' => $pu_ht, 'pu_ttc' => $pu_ttc, 'price_min' => $price_min, 'price_base_type' => $price_base_type, 'tva_tx' => $tva_tx, 'tva_npr' => $tva_npr);
+ 	}
+ 
+ 	// phpcs:disable PEAR.NamingConventions.ValidFunctionName.ScopeNotCamelCaps
+@@ -4583,6 +4580,8 @@ class Product extends CommonObject
+ 
+ 			return 1;
+ 		}
++		
++		return 1;
+ 	}
+ 
+ 	// phpcs:disable PEAR.NamingConventions.ValidFunctionName.ScopeNotCamelCaps
+@@ -5333,6 +5332,10 @@ class Product extends CommonObject
+ 		if (!empty($this->ref)) {
+ 			$datas['ref'] = '<br><b>'.$langs->trans('ProductRef').':</b> '.$this->ref;
+ 		}
++		// MMI Hack
++		if (getDolGlobalInt('MMIPRODUCT_TOOLTIP_SHOW_SUPPLIER_REF') && !empty($this->array_options['options_supplier_ref'])) {
++			$datas['supplier_ref'] = '<br /><b>Réf fournisseur :</b> '.$this->array_options['options_supplier_ref'];
++		}
+ 		if (!empty($this->label)) {
+ 			$datas['label'] = '<br><b>'.$langs->trans('ProductLabel').':</b> '.$this->label;
+ 		}
+@@ -6068,12 +6071,9 @@ class Product extends CommonObject
+ 	{
+ 		$result = array();
+ 
+-		// The dates of the lot are read from llx_product_lot (eatby and sellby of llx_product_batch are deprecated and not updated when the lot is modified)
+-		$sql = "SELECT pb.batch, pl.eatby, pl.sellby, SUM(pb.qty) AS qty FROM ".$this->db->prefix()."product_batch as pb";
+-		$sql .= " INNER JOIN ".$this->db->prefix()."product_stock as ps ON pb.fk_product_stock = ps.rowid";
+-		$sql .= " LEFT JOIN ".$this->db->prefix()."product_lot as pl ON pl.fk_product = ps.fk_product AND pl.batch = pb.batch";
+-		$sql .= " WHERE ps.fk_product = ".((int) $this->id)." AND pb.batch = '".$this->db->escape($batch)."'";
+-		$sql .= " GROUP BY pb.batch, pl.eatby, pl.sellby";
++		$sql = "SELECT pb.batch, pb.eatby, pb.sellby, SUM(pb.qty) AS qty FROM ".$this->db->prefix()."product_batch as pb, ".$this->db->prefix()."product_stock as ps";
++		$sql .= " WHERE pb.fk_product_stock = ps.rowid AND ps.fk_product = ".((int) $this->id)." AND pb.batch = '".$this->db->escape($batch)."'";
++		$sql .= " GROUP BY pb.batch, pb.eatby, pb.sellby";
+ 		dol_syslog(get_class($this)."::loadBatchInfo load first entry found for lot/serial = ".$batch, LOG_DEBUG);
+ 		$resql = $this->db->query($sql);
+ 		if ($resql) {

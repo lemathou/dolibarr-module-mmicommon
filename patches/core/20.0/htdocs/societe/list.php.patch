@@ -1,0 +1,26 @@
+diff --git a/htdocs/societe/list.php b/htdocs/societe/list.php
+index 6ca82d69fbb..0b2446e65d2 100644
+--- a/htdocs/societe/list.php
++++ b/htdocs/societe/list.php
+@@ -548,6 +548,10 @@ $sql .= " s.email, s.phone, s.phone_mobile, s.fax, s.url, s.siren as idprof1, s.
+ $sql .= " s.tms as date_modification, s.datec as date_creation, s.import_key,";
+ $sql .= " s.code_compta, s.code_compta_fournisseur, s.parent as fk_parent,s.price_level,";
+ $sql .= " s2.nom as name2,";
++// MMI : get soc private note
++if (getDolGlobalString('MMI_CORE_SOCIETE_LIST_NOTE_PRIVATE', '1')) {
++	$sql .= ' s.note_private soc_note_private,';
++}
+ $sql .= " typent.code as typent_code,";
+ $sql .= " staff.code as staff_code,";
+ $sql .= " s.fk_forme_juridique as legalform_code,";
+@@ -1776,6 +1780,10 @@ while ($i < $imaxinloop) {
+ 		$companystatic->parent = $obj->fk_parent;
+ 		$companystatic->entity = $obj->entity;
+ 
++		if (getDolGlobalString('MMI_CORE_SOCIETE_LIST_NOTE_PRIVATE', '1')) {
++			$companystatic->note_private = $obj->soc_note_private; // MMI Hack
++		}
++
+ 		$object = $companystatic;
+ 	}
+ 

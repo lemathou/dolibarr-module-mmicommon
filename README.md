@@ -4,6 +4,11 @@
 
 ## Fonctionnalités
 
+### Professional IDs of French overseas territories
+
+Dolibarr names the professional IDs of a third party after its country, and only France (FR) has SIREN / SIRET / NAF-APE labels: a third party in French Guiana (GF) gets "Prof Id 1..6". When enabled, the module copies the FR labels to the territories registered in the INSEE SIRENE register — GF, YT, BL, MF, PM, plus GP, MQ, RE preventively — as translation overrides (Setup > Translation, languages fr_FR, en_US and the default language) and enables translation overrides. Disabling the module removes them; overrides edited by hand are kept. To refresh them after a Dolibarr upgrade, disable then enable the module.
+
+Tests: `php test/unit/mmi_profid_test.php` and `php test/integration/mmi_profid_db_test.php <htdocs dir>` (runs in a rolled back transaction).
 ### Fonctionnalités principales
 
 - Renderer de configuration partagé `admin/mmisetup_1.inc.php` : champs `securekey` masqués, bouton « Révéler » (RM3580), sauvegarde sûre.
@@ -14,6 +19,27 @@
 - Helpers `lib/mmi_1.lib.php` et `lib/mmicommon.lib.php`.
 - Dépendance obligatoire de tous les modules MMI.
 
+### Setup pages of MMI modules: sections and tabs
+
+Every MMI module setup page (`admin/setup.php`) declares its parameters in `$arrayofparameters`, ideally in `core/parameters.inc.php` (also read when the module is enabled), and renders them with `mmicommon/admin/mmisetup_1.inc.php`. An entry of type `separator` starts a section.
+
+A long page can be split into tabs by declaring `$arrayofparametertabs` next to it, and naming the tab on the separators:
+
+```php
+$arrayofparametertabs = array(
+	'general' => array('label' => 'MyModuleTabGeneral'),            // label = lang key
+	'stock'   => array('label' => 'MyModuleTabStock', 'enabled' => 1),
+);
+$arrayofparameters = array(
+	'MYMODULE_GENERAL' => array('type' => 'separator', 'enabled' => 1, 'tab' => 'general'),
+	'MYMODULE_OPTION'  => array('type' => 'yesno', 'enabled' => 1),
+	'MYMODULE_STOCK'   => array('type' => 'separator', 'enabled' => 1, 'tab' => 'stock'),
+	'MYMODULE_ALERT'   => array('type' => 'yesno', 'enabled' => 1),
+	'MYMODULE_OTHER'   => array('type' => 'yesno', 'enabled' => 1, 'tab' => 'general'), // explicit override
+);
+```
+
+Rules: parameters before the first tabbed separator go to the first tab; a separator without tab (or naming an unknown tab) keeps the current tab; a tab without any enabled parameter is hidden. The edit form and the save only cover the current tab (`setup.php?tab=<key>`). The format stays flat on purpose: an older mmicommon ignores the `tab` keys and shows the whole list.
 ### Pages
 
 - `admin/about.php`
@@ -75,3 +101,26 @@ GPLv3 ou ultérieure — voir `COPYING`. Documentation sous GFDL.
 ## Changelog
 
 Voir [CHANGELOG.md](CHANGELOG.md) (évolutions datées).
+
+## Prérequis cœur (fork MMI)
+
+Ce module nécessite des modifications du cœur Dolibarr, déclarées dans `patches/core/` (voir `patches/core/README.md`) :
+
+- `htdocs/admin/sms.php`
+- `htdocs/core/actions_setmoduleoptions.inc.php`
+- `htdocs/core/class/CSMSFile.class.php`
+- `htdocs/core/db/Database.interface.php`
+- `htdocs/core/db/mysqli.class.php`
+- `htdocs/core/lib/ajax.lib.php`
+- `htdocs/core/lib/functions.lib.php`
+- `htdocs/core/tpl/objectline_view.tpl.php`
+- `htdocs/expedition/list.php`
+- `htdocs/fourn/class/fournisseur.commande.class.php`
+- `htdocs/fourn/commande/dispatch.php`
+- `htdocs/product/class/product.class.php`
+- `htdocs/product/stock/class/mouvementstock.class.php`
+- `htdocs/societe/list.php`
+
+Sur une instance qui n'est pas le fork MMI, appliquer ces patchs avant d'activer le module.
+Contrôle : `php htdocs/custom/mmicommon/scripts/mmicommon_core_patches.php --check`.
+Référence : `.mmi-pm/docs/migration/prerequis-coeur-modules.md`.

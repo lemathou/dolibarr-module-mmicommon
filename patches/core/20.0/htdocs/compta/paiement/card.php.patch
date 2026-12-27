@@ -1,0 +1,26 @@
+diff --git a/htdocs/compta/paiement/card.php b/htdocs/compta/paiement/card.php
+index 5ab29978608..84482271053 100644
+--- a/htdocs/compta/paiement/card.php
++++ b/htdocs/compta/paiement/card.php
+@@ -454,6 +454,10 @@ if (!empty($object->ext_payment_id)) {
+ 	print '</td></tr>';
+ }
+ 
++// MMI Hack
++$parameters = array();
++$reshook = $hookmanager->executeHooks('addMoreInformations', $parameters, $object, $action);
++
+ print '</table>';
+ 
+ print '</div>';
+@@ -596,6 +600,10 @@ if ($resql) {
+ 
+ print '<div class="tabsAction">';
+ 
++// MMI Hack
++$parameters = array();
++$reshook = $hookmanager->executeHooks('addMoreActionsButtons', $parameters, $object, $action);
++
+ if (getDolGlobalString('BILL_ADD_PAYMENT_VALIDATION')) {
+ 	if ($user->socid == 0 && $object->statut == 0 && $action == '') {
+ 		if ($user->hasRight('facture', 'paiement')) {
