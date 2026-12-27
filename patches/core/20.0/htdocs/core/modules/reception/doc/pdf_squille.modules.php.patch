@@ -1,0 +1,13 @@
+diff --git a/htdocs/core/modules/reception/doc/pdf_squille.modules.php b/htdocs/core/modules/reception/doc/pdf_squille.modules.php
+index f59c84f19c3..700e8ccf6e0 100644
+--- a/htdocs/core/modules/reception/doc/pdf_squille.modules.php
++++ b/htdocs/core/modules/reception/doc/pdf_squille.modules.php
+@@ -1035,7 +1035,7 @@ class pdf_squille extends ModelePdfReception
+ 				$carac_emetteur .= "\n";
+ 			}
+ 
+-			$carac_emetteur .= pdf_build_address($outputlangs, $this->emetteur, $object->thirdparty);
++			$carac_emetteur .= pdf_build_address($outputlangs, $this->emetteur, $object->thirdparty, '', 0, 'source', $object);
+ 
+ 			// Show sender
+ 			$posy = getDolGlobalString('MAIN_PDF_USE_ISO_LOCATION') ? 40 : 42;
