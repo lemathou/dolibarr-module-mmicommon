@@ -19,8 +19,33 @@
  * @param string $moduleFilter Restreindre a un module ('' = tous)
  * @return array               Liste de {module, file, target}
  */
-function mmi_core_patches_discover($root, $moduleFilter = '')
+function mmi_core_patches_version($root)
 {
+	$f = rtrim($root, '/').'/htdocs/filefunc.inc.php';
+	if (is_file($f)) {
+		$txt = @file_get_contents($f);
+		if (preg_match("/define\('DOL_VERSION',\s*'([0-9]+\.[0-9]+)/", $txt, $m)) {
+			return $m[1];
+		}
+	}
+	return '';
+}
+
+/**
+ * Decouvre les patchs declares par les modules pour une version Dolibarr.
+ * Convention : <module>/patches/core/<X.Y>/htdocs/.../<fichier>.patch.
+ * Repli historique : <module>/patches/core/htdocs/... (version du fork).
+ *
+ * @param string      $root         Racine Dolibarr
+ * @param string      $moduleFilter Restreindre a un module ('' = tous)
+ * @param string|null $version      Version Dolibarr (nulle = lue dans htdocs/filefunc.inc.php)
+ * @return array                    Liste de {module, file, target}
+ */
+function mmi_core_patches_discover($root, $moduleFilter = '', $version = null)
+{
+	if ($version === null) {
+		$version = mmi_core_patches_version($root);
+	}
 	$patches = array();
 	$custom = rtrim($root, '/').'/htdocs/custom';
 	foreach (glob($custom.'/*/patches/core', GLOB_ONLYDIR) as $base) {
@@ -28,15 +53,27 @@ function mmi_core_patches_discover($root, $moduleFilter = '')
 		if ($moduleFilter !== '' && $module !== $moduleFilter) {
 			continue;
 		}
-		$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($base, FilesystemIterator::SKIP_DOTS));
-		foreach ($it as $file) {
-			if (!preg_match('/\.patch$/', $file->getFilename())) {
-				continue;
+		$roots = array();
+		if ($version !== '' && is_dir($base.'/'.$version)) {
+			$roots[] = $base.'/'.$version;
+		}
+		if (is_dir($base.'/htdocs')) {
+			$roots[] = $base;
+		}
+		foreach ($roots as $r) {
+			$it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($r, FilesystemIterator::SKIP_DOTS));
+			foreach ($it as $file) {
+				if (!preg_match('/\.patch$/', $file->getFilename())) {
+					continue;
+				}
+				$full = $file->getPathname();
+				$target = ltrim(substr($full, strlen($r)), '/');
+				if (!preg_match('#^htdocs/#', $target)) {
+					continue;
+				}
+				$target = preg_replace('/\.patch$/', '', $target);
+				$patches[] = array('module' => $module, 'file' => $full, 'target' => $target);
 			}
-			$full = $file->getPathname();
-			$target = ltrim(substr($full, strlen($base)), '/');
-			$target = preg_replace('/\.patch$/', '', $target);
-			$patches[] = array('module' => $module, 'file' => $full, 'target' => $target);
 		}
 	}
 	usort($patches, function ($a, $b) {
