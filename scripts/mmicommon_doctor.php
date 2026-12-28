@@ -70,6 +70,19 @@ foreach (mmi_core_patches_discover($root, $moduleFilter) as $p) {
 // ---- Modules MMI ----------------------------------------------------------
 $custom = $root.'/htdocs/custom';
 $dirs = glob($custom.'/mmi*', GLOB_ONLYDIR);
+// Modules MMI hors prefixe mmi* : ceux qui utilisent le socle mmicommon
+// (descripteur appelant mmi_parameters_merge_const, ex. mbietransactions).
+foreach (glob($custom.'/*', GLOB_ONLYDIR) as $d) {
+	if (in_array($d, $dirs, true) || !is_file($d.'/core/parameters.inc.php')) {
+		continue;
+	}
+	foreach (glob($d.'/core/modules/mod*.class.php') as $mf) {
+		if (strpos((string) @file_get_contents($mf), 'mmi_parameters_merge_const') !== false) {
+			$dirs[] = $d;
+			break;
+		}
+	}
+}
 sort($dirs);
 foreach ($dirs as $dir) {
 	$mod = basename($dir);
